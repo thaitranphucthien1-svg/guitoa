@@ -89,8 +89,8 @@ label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
     <div class="card">
       <div class="cal-head"><button id="cPrev" type="button" aria-label="Tháng trước">‹</button><b id="cTitle"></b><button id="cNext" type="button" aria-label="Tháng sau">›</button></div>
       <div class="cal" id="cal"></div>
-      <div class="legend"><span><b style="background:#1f9d55"></b>Đã có toa</span><span><b style="background:#fde3e0;border:1px solid #f3b8b1"></b>Chưa có toa</span></div>
-      <div class="muted" style="margin-top:6px">Bấm vào một ngày để chọn gửi toa cho ngày đó. Số nhỏ = số trang.</div>
+      <div class="legend"><span><b style="background:#1f9d55"></b>Đã có toa</span><span><b style="background:#fde3e0;border:1px solid #f3b8b1"></b>Có khám, chưa có toa</span></div>
+      <div class="muted" style="margin-top:6px">Ô trắng = ngày không có bệnh nhân. Bấm vào một ngày để chọn gửi toa cho ngày đó. Số nhỏ = số trang.</div>
     </div>
     <div class="card muted">
       Ảnh được khóa ngay trên máy này và chỉ bác sĩ mở được. Sau khi gửi, máy này không lưu lại ảnh.
@@ -154,11 +154,11 @@ $('btnReg').onclick = async () => {
 $('btnCheck').onclick = refresh;
 
 /* Lịch ngày đã có toa */
-let DAYS = new Map(), cY, cM;
+let DAYS = new Map(), OPEN = null, OPEN_MAX = '', cY, cM;
 const ymd = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 async function loadDays() {
   const m = new Map();
-  try { const s = await getDoc(doc(db, 'config', 'days')); if (s.exists()) for (const [k, v] of Object.entries(s.data().days || {})) m.set(k, v); } catch { }
+  try { const s = await getDoc(doc(db, 'config', 'days')); if (s.exists()) { const x = s.data(); for (const [k, v] of Object.entries(x.days || {})) m.set(k, v); OPEN = x.open ? new Set(x.open) : null; OPEN_MAX = x.openMax || ''; } } catch { }
   try { const s = await getDocs(collection(db, 'daymarks')); for (const d of s.docs) { const k = d.data().date; if (!m.has(k)) m.set(k, 0); } } catch { }
   DAYS = m; if (cY == null) { const n = new Date(); cY = n.getFullYear(); cM = n.getMonth(); } drawCal();
 }
@@ -174,7 +174,7 @@ function drawCal() {
   for (let d = 1; d <= days; d++) {
     const k = ymd(cY, cM, d), has = DAYS.has(k), c = DAYS.get(k);
     const b = document.createElement('button'); b.type = 'button'; b.textContent = d;
-    b.className = (has ? 'has' : (k < td && k >= start ? 'miss' : '')) + (k === td ? ' today' : '') + (k === $('date').value ? ' sel' : '');
+    b.className = (has ? 'has' : (k < td && (OPEN ? (OPEN.has(k) || (OPEN_MAX && k > OPEN_MAX)) : k >= start) ? 'miss' : '')) + (k === td ? ' today' : '') + (k === $('date').value ? ' sel' : '');
     if (c) { const i = document.createElement('i'); i.textContent = c; b.appendChild(i); }
     if (k > td) b.disabled = true;
     b.onclick = () => { $('date').value = k; drawCal(); $('date').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
