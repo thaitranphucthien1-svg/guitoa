@@ -30,59 +30,90 @@ h1{font-size:24px;margin:8px 0 2px}
 .hidden{display:none!important}
 .muted{color:var(--muted);font-size:14px}
 label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-head b{font-size:17px}
+.cal-head button{border:0;background:var(--soft);color:var(--brand);border-radius:10px;width:44px;height:36px;font-size:20px;font-weight:700}
+.cal-head button:disabled{opacity:.35}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{text-align:center;font-size:12px;color:var(--muted)}
+.cal button{border:0;background:var(--bg);border-radius:10px;aspect-ratio:1;font-size:15px;position:relative;color:var(--ink);padding:0}
+.cal button.has{background:#1f9d55;color:#fff;font-weight:700}
+.cal button.miss{background:#fde3e0;color:#b42318}
+.cal button.sel{box-shadow:0 0 0 3px var(--brand) inset}
+.cal button.today{outline:2px dashed var(--brand);outline-offset:-3px}
+.cal button:disabled{opacity:.3}
+.cal button i{position:absolute;right:3px;top:2px;font-style:normal;font-size:10px}
+@media (prefers-color-scheme:dark){.cal button.has{background:#2fb36a}.cal button.miss{background:#3a1c1a;color:#f59a91}}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend b{width:14px;height:14px;border-radius:4px;display:inline-block}
 </style>
 </head>
 <body><div class="wrap">
-<h1>📷 Gửi toa</h1>
-<p class="sub">Phòng khám ThS. BS. Thái Trần Phúc Thiện</p>
-<div id="vLoading" class="card"><div class="muted">Đang tải…</div></div>
-<div id="vRegister" class="card hidden">
-<label for="name">Tên của bạn</label>
-<input id="name" class="field" maxlength="40" placeholder="Ví dụ: Thảo" autocomplete="off">
-<button id="btnReg" class="btn" type="button">Xin quyền gửi toa</button>
-<div id="regMsg" class="msg"></div>
+  <h1>📷 Gửi toa</h1>
+  <p class="sub">Phòng khám ThS. BS. Thái Trần Phúc Thiện</p>
+
+  <div id="vLoading" class="card"><div class="muted">Đang tải…</div></div>
+
+  <div id="vRegister" class="card hidden">
+    <label for="name">Tên của bạn</label>
+    <input id="name" class="field" maxlength="40" placeholder="Ví dụ: Thảo" autocomplete="off">
+    <button id="btnReg" class="btn" type="button">Xin quyền gửi toa</button>
+    <div id="regMsg" class="msg"></div>
+  </div>
+
+  <div id="vPending" class="card hidden">
+    <div class="big">⏳</div>
+    <p style="text-align:center"><b id="pName"></b>, yêu cầu đã gửi.<br>Vui lòng chờ bác sĩ duyệt.</p>
+    <button id="btnCheck" class="btn alt" type="button">Kiểm tra lại</button>
+  </div>
+
+  <div id="vRevoked" class="card hidden">
+    <div class="big">🔒</div>
+    <p style="text-align:center">Tài khoản này đã bị khóa quyền gửi toa.</p>
+  </div>
+
+  <div id="vUpload" class="hidden">
+    <div class="card">
+      <div class="muted">Xin chào <b id="uName"></b></div>
+      <label for="date" style="margin-top:12px">Toa của ngày</label>
+      <input id="date" class="field" type="date">
+      <div class="row2">
+        <button id="btnCam" class="btn" type="button">📷 Chụp</button>
+        <button id="btnLib" class="btn alt" type="button">🖼 Thư viện</button>
+      </div>
+      <input id="fileCam" type="file" accept="image/*" capture="environment" class="hidden">
+      <input id="fileLib" type="file" accept="image/*" multiple class="hidden">
+      <div id="upMsg" class="msg"></div>
+    </div>
+    <div class="card">
+      <div class="cal-head"><button id="cPrev" type="button" aria-label="Tháng trước">‹</button><b id="cTitle"></b><button id="cNext" type="button" aria-label="Tháng sau">›</button></div>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span><b style="background:#1f9d55"></b>Đã có toa</span><span><b style="background:#fde3e0;border:1px solid #f3b8b1"></b>Chưa có toa</span></div>
+      <div class="muted" style="margin-top:6px">Bấm vào một ngày để chọn gửi toa cho ngày đó. Số nhỏ = số trang.</div>
+    </div>
+    <div class="card muted">
+      Ảnh được khóa ngay trên máy này và chỉ bác sĩ mở được. Sau khi gửi, máy này không lưu lại ảnh.
+      <div id="todayCount" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div id="vError" class="card hidden"><div id="errText" class="msg err"></div>
+    <button class="btn alt" type="button" onclick="location.reload()">Thử lại</button></div>
 </div>
-<div id="vPending" class="card hidden">
-<div class="big">⏳</div>
-<p style="text-align:center"><b id="pName"></b>, yêu cầu đã gửi.<br>Vui lòng chờ bác sĩ duyệt.</p>
-<button id="btnCheck" class="btn alt" type="button">Kiểm tra lại</button>
-</div>
-<div id="vRevoked" class="card hidden">
-<div class="big">🔒</div>
-<p style="text-align:center">Tài khoản này đã bị khóa quyền gửi toa.</p>
-</div>
-<div id="vUpload" class="hidden">
-<div class="card">
-<div class="muted">Xin chào <b id="uName"></b></div>
-<label for="date" style="margin-top:12px">Toa của ngày</label>
-<input id="date" class="field" type="date">
-<div class="row2">
-<button id="btnCam" class="btn" type="button">📷 Chụp</button>
-<button id="btnLib" class="btn alt" type="button">🖼 Thư viện</button>
-</div>
-<input id="fileCam" type="file" accept="image/*" capture="environment" class="hidden">
-<input id="fileLib" type="file" accept="image/*" multiple class="hidden">
-<div id="upMsg" class="msg"></div>
-</div>
-<div class="card muted">
-Ảnh được khóa ngay trên máy này và chỉ bác sĩ mở được. Sau khi gửi, máy này không lưu lại ảnh.
-<div id="todayCount" style="margin-top:8px"></div>
-</div>
-</div>
-<div id="vError" class="card hidden"><div id="errText" class="msg err"></div>
-<button class="btn alt" type="button" onclick="location.reload()">Thử lại</button></div>
-</div>
+
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, addDoc, collection, Bytes } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js';
+import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, collection, Bytes } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-lite.js';
+
 const firebaseConfig = {
-apiKey: "AIzaSyC_kJLQ1cXEfOeSBia9OfbKiqS2NB-XSSQ",
-authDomain: "toa-thuoc-phong-kham.firebaseapp.com",
-projectId: "toa-thuoc-phong-kham",
-storageBucket: "toa-thuoc-phong-kham.firebasestorage.app",
-messagingSenderId: "825465750115",
-appId: "1:825465750115:web:34c67896bbd2e1a0876e56"
+  apiKey: "AIzaSyC_kJLQ1cXEfOeSBia9OfbKiqS2NB-XSSQ",
+  authDomain: "toa-thuoc-phong-kham.firebaseapp.com",
+  projectId: "toa-thuoc-phong-kham",
+  storageBucket: "toa-thuoc-phong-kham.firebasestorage.app",
+  messagingSenderId: "825465750115",
+  appId: "1:825465750115:web:34c67896bbd2e1a0876e56"
 };
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app), db = getFirestore(app);
@@ -92,70 +123,106 @@ const view = v => VIEWS.forEach(x => $(x).classList.toggle('hidden', x !== v));
 const today = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
 const MAX_BYTES = 850 * 1024;
 let me = null, pubKey = null;
+
 function fail(t) { $('errText').textContent = t; view('vError'); }
 const user = await new Promise(res => { const u = onAuthStateChanged(auth, x => { u(); res(x); }); });
 try { me = user || (await signInAnonymously(auth)).user; } catch { fail('Không kết nối được. Kiểm tra mạng rồi thử lại.'); throw 0; }
+
 async function refresh() {
-view('vLoading');
-let s;
-try { s = await getDoc(doc(db, 'staff', me.uid)); } catch { return fail('Không kết nối được. Kiểm tra mạng rồi thử lại.'); }
-if (!s.exists()) return view('vRegister');
-const d = s.data();
-if (d.status === 'approved') {
-try {
-const o = await getDoc(doc(db, 'config', 'owner'));
-const raw = Uint8Array.from(atob(o.data().pubKey), c => c.charCodeAt(0));
-pubKey = await crypto.subtle.importKey('spki', raw, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['wrapKey']);
-} catch { return fail('Chưa nhận được khóa của bác sĩ. Thử lại sau.'); }
-$('uName').textContent = d.name; $('date').value = today(); showCount(); view('vUpload');
-} else if (d.status === 'revoked') view('vRevoked');
-else { $('pName').textContent = d.name; view('vPending'); }
+  view('vLoading');
+  let s;
+  try { s = await getDoc(doc(db, 'staff', me.uid)); } catch { return fail('Không kết nối được. Kiểm tra mạng rồi thử lại.'); }
+  if (!s.exists()) return view('vRegister');
+  const d = s.data();
+  if (d.status === 'approved') {
+    try {
+      const o = await getDoc(doc(db, 'config', 'owner'));
+      const raw = Uint8Array.from(atob(o.data().pubKey), c => c.charCodeAt(0));
+      pubKey = await crypto.subtle.importKey('spki', raw, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['wrapKey']);
+    } catch { return fail('Chưa nhận được khóa của bác sĩ. Thử lại sau.'); }
+    $('uName').textContent = d.name; $('date').value = today(); showCount(); view('vUpload'); loadDays();
+  } else if (d.status === 'revoked') view('vRevoked');
+  else { $('pName').textContent = d.name; view('vPending'); }
 }
 $('btnReg').onclick = async () => {
-const name = $('name').value.trim(); if (!name) { $('regMsg').className = 'msg err'; $('regMsg').textContent = 'Vui lòng nhập tên.'; return; }
-$('btnReg').disabled = true;
-try { await setDoc(doc(db, 'staff', me.uid), { name, status: 'pending', createdAt: Date.now() }); await refresh(); }
-catch { $('regMsg').className = 'msg err'; $('regMsg').textContent = 'Gửi yêu cầu không được. Thử lại.'; }
-finally { $('btnReg').disabled = false; }
+  const name = $('name').value.trim(); if (!name) { $('regMsg').className = 'msg err'; $('regMsg').textContent = 'Vui lòng nhập tên.'; return; }
+  $('btnReg').disabled = true;
+  try { await setDoc(doc(db, 'staff', me.uid), { name, status: 'pending', createdAt: Date.now() }); await refresh(); }
+  catch { $('regMsg').className = 'msg err'; $('regMsg').textContent = 'Gửi yêu cầu không được. Thử lại.'; }
+  finally { $('btnReg').disabled = false; }
 };
 $('btnCheck').onclick = refresh;
+
+/* Lịch ngày đã có toa */
+let DAYS = new Map(), cY, cM;
+const ymd = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+async function loadDays() {
+  const m = new Map();
+  try { const s = await getDoc(doc(db, 'config', 'days')); if (s.exists()) for (const [k, v] of Object.entries(s.data().days || {})) m.set(k, v); } catch { }
+  try { const s = await getDocs(collection(db, 'daymarks')); for (const d of s.docs) { const k = d.data().date; if (!m.has(k)) m.set(k, 0); } } catch { }
+  DAYS = m; if (cY == null) { const n = new Date(); cY = n.getFullYear(); cM = n.getMonth(); } drawCal();
+}
+function drawCal() {
+  const n = new Date(), td = today();
+  $('cTitle').textContent = `Tháng ${cM + 1}/${cY}`;
+  $('cNext').disabled = cY > n.getFullYear() || (cY === n.getFullYear() && cM >= n.getMonth());
+  const g = $('cal'); g.textContent = '';
+  for (const w of ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']) { const e = document.createElement('div'); e.className = 'wd'; e.textContent = w; g.appendChild(e); }
+  const first = (new Date(cY, cM, 1).getDay() + 6) % 7, days = new Date(cY, cM + 1, 0).getDate();
+  const ks = [...DAYS.keys()].sort(); const start = ks.length ? ks[0] : ymd(n.getFullYear(), n.getMonth(), 1);
+  for (let i = 0; i < first; i++) g.appendChild(document.createElement('div'));
+  for (let d = 1; d <= days; d++) {
+    const k = ymd(cY, cM, d), has = DAYS.has(k), c = DAYS.get(k);
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = d;
+    b.className = (has ? 'has' : (k < td && k >= start ? 'miss' : '')) + (k === td ? ' today' : '') + (k === $('date').value ? ' sel' : '');
+    if (c) { const i = document.createElement('i'); i.textContent = c; b.appendChild(i); }
+    if (k > td) b.disabled = true;
+    b.onclick = () => { $('date').value = k; drawCal(); $('date').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    g.appendChild(b);
+  }
+}
+$('cPrev').onclick = () => { if (--cM < 0) { cM = 11; cY--; } drawCal(); };
+$('cNext').onclick = () => { if (++cM > 11) { cM = 0; cY++; } drawCal(); };
+$('date').onchange = () => { const v = $('date').value; if (v) { cY = +v.slice(0, 4); cM = +v.slice(5, 7) - 1; } drawCal(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('vUpload').classList.contains('hidden')) loadDays(); });
+
 function showCount() {
-const k = 'sent-' + today(); const n = +localStorage.getItem(k) || 0;
-$('todayCount').textContent = n ? `Hôm nay máy này đã gửi ${n} ảnh.` : '';
+  const k = 'sent-' + today(); const n = +localStorage.getItem(k) || 0;
+  $('todayCount').textContent = n ? `Hôm nay máy này đã gửi ${n} ảnh.` : '';
 }
 function loadImage(file) {
-return new Promise((res, rej) => { const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(); }; im.src = u; });
+  return new Promise((res, rej) => { const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(); }; im.src = u; });
 }
 async function toJpeg(img) {
-for (const [max, q] of [[1600, 0.72], [1400, 0.65], [1200, 0.6]]) {
-const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
-c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
-if (b.size <= MAX_BYTES) return new Uint8Array(await b.arrayBuffer());
-}
-throw new Error('big');
+  for (const [max, q] of [[1600, 0.72], [1400, 0.65], [1200, 0.6]]) {
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+    if (b.size <= MAX_BYTES) return new Uint8Array(await b.arrayBuffer());
+  }
+  throw new Error('big');
 }
 async function sendFiles(files) {
-const date = $('date').value || today(); const m = $('upMsg'); let ok = 0;
-for (const btn of ['btnCam', 'btnLib']) $(btn).disabled = true;
-for (let i = 0; i < files.length; i++) {
-m.className = 'msg'; m.textContent = `Đang gửi ảnh ${i + 1}/${files.length}…`;
-try {
-const jpg = await toJpeg(await loadImage(files[i]));
-const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
-const iv = crypto.getRandomValues(new Uint8Array(12));
-const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, jpg));
-const wk = new Uint8Array(await crypto.subtle.wrapKey('raw', k, pubKey, { name: 'RSA-OAEP' }));
-await addDoc(collection(db, 'inbox'), { uid: me.uid, name: $('uName').textContent, date, createdAt: Date.now(),
-wk: Bytes.fromUint8Array(wk), iv: Bytes.fromUint8Array(iv), ct: Bytes.fromUint8Array(ct) });
-ok++;
-const key = 'sent-' + today(); localStorage.setItem(key, String((+localStorage.getItem(key) || 0) + 1));
-} catch (e) { m.className = 'msg err'; m.textContent = `Ảnh ${i + 1} gửi không được. Kiểm tra mạng rồi gửi lại ảnh đó.`; }
-}
-for (const btn of ['btnCam', 'btnLib']) $(btn).disabled = false;
-if (ok) { m.className = 'msg ok'; m.textContent = `✅ Đã gửi ${ok}/${files.length} ảnh toa ngày ${date.split('-').reverse().join('/')}.`; }
-showCount();
+  const date = $('date').value || today(); const m = $('upMsg'); let ok = 0;
+  for (const btn of ['btnCam', 'btnLib']) $(btn).disabled = true;
+  for (let i = 0; i < files.length; i++) {
+    m.className = 'msg'; m.textContent = `Đang gửi ảnh ${i + 1}/${files.length}…`;
+    try {
+      const jpg = await toJpeg(await loadImage(files[i]));
+      const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, jpg));
+      const wk = new Uint8Array(await crypto.subtle.wrapKey('raw', k, pubKey, { name: 'RSA-OAEP' }));
+      await addDoc(collection(db, 'inbox'), { uid: me.uid, name: $('uName').textContent, date, createdAt: Date.now(),
+        wk: Bytes.fromUint8Array(wk), iv: Bytes.fromUint8Array(iv), ct: Bytes.fromUint8Array(ct) });
+      ok++;
+      const key = 'sent-' + today(); localStorage.setItem(key, String((+localStorage.getItem(key) || 0) + 1));
+    } catch (e) { m.className = 'msg err'; m.textContent = `Ảnh ${i + 1} gửi không được. Kiểm tra mạng rồi gửi lại ảnh đó.`; }
+  }
+  for (const btn of ['btnCam', 'btnLib']) $(btn).disabled = false;
+  if (ok) { try { await addDoc(collection(db, 'daymarks'), { uid: me.uid, date, createdAt: Date.now() }); } catch { } loadDays(); m.className = 'msg ok'; m.textContent = `✅ Đã gửi ${ok}/${files.length} ảnh toa ngày ${date.split('-').reverse().join('/')}.`; }
+  showCount();
 }
 $('btnCam').onclick = () => $('fileCam').click();
 $('btnLib').onclick = () => $('fileLib').click();
