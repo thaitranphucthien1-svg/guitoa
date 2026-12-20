@@ -195,7 +195,7 @@ function loadImage(file) {
   return new Promise((res, rej) => { const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(); }; im.src = u; });
 }
 async function toJpeg(img) {
-  for (const [max, q] of [[1600, 0.72], [1400, 0.65], [1200, 0.6]]) {
+  for (const [max, q] of [[1400, 0.65], [1200, 0.6], [1100, 0.55]]) {
     const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
