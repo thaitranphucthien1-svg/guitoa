@@ -196,36 +196,56 @@ function showCount() {
 function loadImage(file) {
   return new Promise((res, rej) => { const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => { URL.revokeObjectURL(u); rej(); }; im.src = u; });
 }
+// iPhone giới hạn bộ nhớ canvas: trả lại bộ nhớ ngay sau mỗi lần (width = 0)
 async function toJpeg(img) {
+  const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
   for (const [max, q] of [[1400, 0.65], [1200, 0.6], [1100, 0.55]]) {
-    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    const s = Math.min(1, max / Math.max(w0, h0));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * s)); c.height = Math.max(1, Math.round(h0 * s));
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q));
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); c.width = 0; c.height = 0;
+    if (!b || b.size < 1000) throw new Error('blank');
     if (b.size <= MAX_BYTES) return new Uint8Array(await b.arrayBuffer());
   }
   throw new Error('big');
 }
+async function decodeFile(f, attempt) {
+  if (attempt > 0 && window.createImageBitmap) { try { const bm = await createImageBitmap(f); return { img: bm, free: () => bm.close && bm.close() }; } catch { } }
+  const img = await loadImage(f); return { img, free: () => { img.src = ''; } };
+}
+let FAILED = [];
 async function sendFiles(files) {
   const date = $('date').value || today(); const m = $('upMsg'); let ok = 0;
   for (const btn of ['btnCam', 'btnLib']) $(btn).disabled = true;
   try { await loadKey(); } catch { }   // luôn lấy khóa mới nhất của bác sĩ trước khi gửi
+  const failed = [];
   for (let i = 0; i < files.length; i++) {
     m.className = 'msg'; m.textContent = `Đang gửi ảnh ${i + 1}/${files.length}…`;
-    try {
-      const jpg = await toJpeg(await loadImage(files[i]));
+    let sent = false;
+    for (let attempt = 0; attempt < 3 && !sent; attempt++) { let d = null; try {
+      d = await decodeFile(files[i], attempt);
+      const jpg = await toJpeg(d.img);
       const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, jpg));
       const wk = new Uint8Array(await crypto.subtle.wrapKey('raw', k, pubKey, { name: 'RSA-OAEP' }));
       await addDoc(collection(db, 'inbox'), { uid: me.uid, name: $('uName').textContent, date, createdAt: Date.now(),
         wk: Bytes.fromUint8Array(wk), iv: Bytes.fromUint8Array(iv), ct: Bytes.fromUint8Array(ct) });
-      ok++;
+      ok++; sent = true;
       const key = 'sent-' + today(); localStorage.setItem(key, String((+localStorage.getItem(key) || 0) + 1));
-    } catch (e) { m.className = 'msg err'; m.textContent = `Ảnh ${i + 1} gửi không được. Kiểm tra mạng rồi gửi lại ảnh đó.`; }
+    } catch (e) { await new Promise(r => setTimeout(r, 800)); } finally { if (d) d.free(); } }
+    if (!sent) failed.push(files[i]);
   }
+  FAILED = failed.map(f => ({ f, date }));
   for (const btn of ['btnCam', 'btnLib']) $(btn).disabled = false;
-  if (ok) { try { await addDoc(collection(db, 'daymarks'), { uid: me.uid, date, createdAt: Date.now() }); } catch { } loadDays(); m.className = 'msg ok'; m.textContent = `✅ Đã gửi ${ok}/${files.length} ảnh toa ngày ${date.split('-').reverse().join('/')}.`; }
+  if (ok) { try { await addDoc(collection(db, 'daymarks'), { uid: me.uid, date, createdAt: Date.now() }); } catch { } loadDays(); }
+  const dd = date.split('-').reverse().join('/'); m.textContent = '';
+  if (failed.length) {
+    m.className = 'msg err'; m.append(`⚠️ Đã gửi ${ok}/${files.length} ảnh ngày ${dd}. ${failed.length} ảnh CHƯA gửi được. `);
+    const r = document.createElement('button'); r.type = 'button'; r.className = 'btn alt'; r.textContent = `🔁 Gửi lại ${failed.length} ảnh`;
+    r.onclick = () => { const list = FAILED; FAILED = []; $('date').value = list[0].date; sendFiles(list.map(x => x.f)); };
+    m.appendChild(r);
+  } else { m.className = 'msg ok'; m.textContent = `✅ Đã gửi đủ ${ok}/${files.length} ảnh toa ngày ${dd}.`; }
   showCount();
 }
 $('btnCam').onclick = () => $('fileCam').click();
